@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEP.AI | Laboratory for Deep Learning in Particle Physics</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body { background-color: #020617; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; color: #e2e8f0; }
+        
+        /* --- 滚动条样式 --- */
+        .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; border: 2px solid rgba(15, 23, 42, 0.5); }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+        /* 玻璃拟态 */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-header {
+            display: flex; justify-content: space-between; align-items: end; margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;
+        }
+        
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; opacity: 0; transform: translateY(10px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ==================================================================================
+        // 🟢 内容配置中心 (CMS)
+        // ==================================================================================
+        
+        const siteContent = {
+            // 1. Articles (Papers)
+            papers: [
+                {
+                    id: 'p1',
+                    title: 'JOI',
+                    journal: 'ICML 2024',
+                    summary: '提出了基于交互式注意力机制的 Transformer 架构 (ParT)，在 Top tagging 数据集上实现了 SOTA 性能。',
+                    pdf: './assets/papers/JOI.pdf', 
+                    url: 'https://arxiv.org/abs/2202.03772',
+                    tags: ['Transformer', 'Jet Tagging']
+                },
+                {
+                    id: 'p2',
+                    title: 'One-to-One',
+                    journal: 'CPC',
+                    summary: 'One-to-one',
+                    pdf: '', 
+                    url: 'https://www.sciencedirect.com/science/article/abs/pii/S0010465525001638',
+                    tags: ['GNN', 'Symmetry']
+                },
+                {
+                    id: 'p3',
+                    title: 'Generative Models for Calorimeter Simulation',
+                    journal: 'JHEP 2024',
+                    summary: '基于扩散模型 (Diffusion Model) 的高精度量能器模拟，解决了传统 GAN 的模式坍塌问题。',
+                    pdf: '',
+                    url: '#',
+                    tags: ['Diffusion', 'Simulation']
+                },
+                 {
+                    id: 'p4',
+                    title: 'Anomaly Detection in LHC Events',
+                    journal: 'Phys. Rev. D',
+                    summary: '使用自编码器 (Autoencoder) 进行无监督的新物理信号寻找。',
+                    pdf: '',
+                    url: '#',
+                    tags: ['Unsupervised', 'Anomaly']
+                },
+                {
+                    id: 'p5',
+                    title: 'Graph Neural Networks for Track Reconstruction',
+                    journal: 'CSBS 2024',
+                    summary: '在高亮度 LHC 环境下使用 GNN 进行粒子径迹重建的性能基准测试。',
+                    pdf: '',
+                    url: '#',
+                    tags: ['Tracking', 'GNN']
+                }
+            ],
+
+            // 2. Models
+            models: [
+                {
+                    id: 'm1',
+                    name: 'Weaver Core Framework',
+                    description: `Weaver 是一个专为高能物理设计的高性能深度学习训练框架。
+                    内置 ParticleNet 和 ParT 等主流模型，支持直接读取 ROOT 文件。`,
+                    techStack: ['PyTorch', 'Python', 'Distributed'],
+                    structureImage: './assets/models/weaver.png',
+                    repoLink: 'https://github.com/your-repo/weaver'
+                },
+                {
+                    id: 'm2',
+                    name: 'FastShower GAN',
+                    description: `基于生成对抗网络 (GAN) 的量能器快速模拟工具。
+                    相比传统的 Geant4 模拟，生成速度提升了 1000 倍以上。`,
+                    techStack: ['TensorFlow', 'GAN', 'Calorimetry'],
+                    structureImage: './assets/models/PN.png',
+                    repoLink: 'https://github.com/your-repo/fastshower'
+                },
+                {
+                    id: 'm3',
+                    name: 'ParticleNet-Lite',
+                    description: `轻量级的粒子云神经网络，专为 FPGA 边缘计算设计。
+                    通过剪枝和量化技术，将模型参数量减少了 90%。`,
+                    techStack: ['HLS', 'FPGA', 'Pruning'],
+                    structureImage: './assets/models/pnet_lite.png',
+                    repoLink: 'https://github.com/your-repo/pnet-lite'
+                }
+            ],
+
+            // 3. Visuals (支持 .mp4 和 .png/.gif)
+            visuals: [
+                { 
+                    id: 'v1', 
+                    title: 'Particle Collision (MP4)', 
+                    src: './assets/visuals/fish.mp4' // 🟢 请确保你有这个 mp4 文件
+                },
+                { 
+                    id: 'v2', 
+                    title: 'Latent Space (Image)', 
+                    src: './assets/visuals/tsne.png' 
+                },
+                { 
+                    id: 'v3', 
+                    title: 'Detector View (GIF)', 
+                    src: './assets/visuals/event.gif' 
+                }
+            ]
+        };
+
+        // --- 组件：Three.js 背景 ---
+        const Starfield = () => {
+            const mountRef = useRef(null);
+            useEffect(() => {
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.z = 20;
+                const renderer = new THREE.WebGLRenderer({ alpha: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                mountRef.current.appendChild(renderer.domElement);
+                const geometry = new THREE.BufferGeometry();
+                const count = 600;
+                const posArray = new Float32Array(count * 3);
+                for(let i=0; i<count*3; i++) posArray[i] = (Math.random() - 0.5) * 60;
+                geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+                const material = new THREE.PointsMaterial({ size: 0.1, color: 0x3b82f6, transparent: true, opacity: 0.4 });
+                const particles = new THREE.Points(geometry, material);
+                scene.add(particles);
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    particles.rotation.y += 0.0002;
+                    renderer.render(scene, camera);
+                };
+                animate();
+                return () => { if(mountRef.current) mountRef.current.innerHTML = ''; }
+            }, []);
+            return <div ref={mountRef} className="fixed inset-0 -z-10" />;
+        };
+
+        // --- 组件：智能媒体 (自动识别 Video/Image) ---
+        const SmartMedia = ({ src, alt, className }) => {
+            const [error, setError] = useState(false);
+            
+            // 🟢 核心逻辑：判断是否为视频
+            const isVideo = src && (src.toLowerCase().endsWith('.mp4') || src.toLowerCase().endsWith('.webm'));
+
+            if (error) return (
+                <div className={`bg-slate-800 flex flex-col items-center justify-center text-slate-500 border border-slate-700 ${className}`}>
+                    <Icon name="file-warning" size={24} className="mb-2 opacity-50" />
+                    <span className="text-[10px]">Media Error</span>
+                </div>
+            );
+
+            // 如果是视频，返回 video 标签
+            if (isVideo) {
+                return (
+                    <video 
+                        className={className} 
+                        autoPlay 
+                        loop 
+                        muted 
+                        playsInline
+                        onError={() => setError(true)}
+                        style={{objectFit: 'cover'}}
+                    >
+                        <source src={src} type="video/mp4" />
+                    </video>
+                );
+            }
+
+            // 否则返回图片标签
+            return <img src={src} alt={alt} className={className} onError={() => setError(true)} />;
+        };
+
+        // --- 组件：智能图片 (用于文章/代码封面) ---
+        const SmartImage = ({ src, alt, className }) => {
+            const [error, setError] = useState(false);
+            if (error) return (
+                <div className={`bg-slate-800 flex flex-col items-center justify-center text-slate-500 border border-slate-700 ${className}`}>
+                    <Icon name="image-off" size={24} className="opacity-50" />
+                </div>
+            );
+            return <img src={src} alt={alt} className={className} onError={() => setError(true)} />;
+        };
+
+        // --- 组件：图标 ---
+        const Icon = ({ name, size=16, className }) => {
+            useEffect(() => window.lucide?.createIcons());
+            return <i data-lucide={name} width={size} height={size} className={className}></i>;
+        };
+
+        // --- 组件：文章按钮 ---
+        const PaperButton = ({ paper }) => {
+            const hasPdf = paper.pdf && paper.pdf.trim() !== '';
+            const targetLink = hasPdf ? paper.pdf : paper.url;
+            const btnText = hasPdf ? 'View PDF' : 'Read Online';
+            const btnIcon = hasPdf ? 'file-text' : 'external-link';
+            const btnColor = hasPdf ? 'bg-blue-600 hover:bg-blue-500' : 'bg-slate-700 hover:bg-slate-600';
+
+            if (!targetLink || targetLink === '#') return <span className="text-xs text-slate-500">Processing</span>;
+
+            return (
+                <a href={targetLink} target="_blank" className={`flex items-center gap-2 px-3 py-1.5 text-white text-xs font-medium rounded transition-colors ${btnColor}`}>
+                    <Icon name={btnIcon} size={14} /> {btnText}
+                </a>
+            );
+        };
+
+        // --- 主程序 ---
+        const App = () => {
+            return (
+                <div className="min-h-screen text-slate-200 selection:bg-blue-500/30">
+                    <Starfield />
+                    
+                    <nav className="fixed top-0 w-full z-50 bg-[#020617]/90 backdrop-blur border-b border-white/5">
+                        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-xl font-bold tracking-tight text-white">
+                                <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                                    <Icon name="atom" className="text-white" size={20} />
+                                </div>
+                                HEP<span className="text-blue-500">.AI</span>
+                            </div>
+                            <div className="hidden md:flex gap-8 text-sm font-medium text-slate-400">
+                                <a href="#papers" className="hover:text-blue-400 transition-colors">Publications</a>
+                                <a href="#models" className="hover:text-blue-400 transition-colors">Models</a>
+                                <a href="#visuals" className="hover:text-blue-400 transition-colors">Visuals</a>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <header className="pt-32 pb-16 px-6 text-center">
+                        <h1 className="text-5xl md:text-6xl font-extrabold text-white mb-6">
+                            AI in <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-500">Particle Physics</span>
+                        </h1>
+                        <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+                            Developing advanced Deep Learning algorithms for event reconstruction, simulation, and analysis at the High Energy Frontier.
+                        </p>
+                    </header>
+
+                    <main className="max-w-7xl mx-auto px-6 pb-24 space-y-24">
+                        
+                        {/* 1. Papers Section (Scrollable) */}
+                        <section id="papers">
+                            <div className="section-header">
+                                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                                    <Icon name="book-open" className="text-blue-500" size={24} /> 
+                                    Publications
+                                </h2>
+                                <span className="text-xs font-mono text-slate-500 bg-slate-800 px-2 py-1 rounded">
+                                    Total: {siteContent.papers.length}
+                                </span>
+                            </div>
+
+                            <div className="custom-scroll overflow-y-auto max-h-[500px] pr-2">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {siteContent.papers.map((paper, idx) => (
+                                        <div key={paper.id} className="glass-panel p-5 rounded-xl border-l-4 border-l-blue-500/50 hover:bg-slate-800/50 transition-colors">
+                                            <div className="flex justify-between items-start mb-2">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{paper.journal}</span>
+                                                <div className="flex gap-1">
+                                                    {paper.tags.map(t => <span key={t} className="text-[10px] px-1.5 py-0.5 bg-blue-500/10 text-blue-300 rounded border border-blue-500/20">{t}</span>)}
+                                                </div>
+                                            </div>
+                                            <h3 className="text-lg font-bold text-white mb-2 leading-tight">{paper.title}</h3>
+                                            <p className="text-sm text-slate-400 mb-4 line-clamp-2">{paper.summary}</p>
+                                            <div className="flex justify-end">
+                                                <PaperButton paper={paper} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* 2. Models Section (Scrollable) */}
+                        <section id="models">
+                            <div className="section-header">
+                                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                                    <Icon name="cpu" className="text-purple-500" size={24} /> 
+                                    Models & Code
+                                </h2>
+                                <span className="text-xs font-mono text-slate-500 bg-slate-800 px-2 py-1 rounded">
+                                    Total: {siteContent.models.length}
+                                </span>
+                            </div>
+
+                            <div className="custom-scroll overflow-y-auto max-h-[700px] pr-2 space-y-8">
+                                {siteContent.models.map((model, idx) => (
+                                    <div key={model.id} className="glass-panel rounded-xl overflow-hidden">
+                                        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[300px]">
+                                            <div className="lg:col-span-7 p-8 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-white/5 bg-slate-900/40">
+                                                <div className="flex items-center justify-between mb-4">
+                                                    <h3 className="text-2xl font-bold text-white">{model.name}</h3>
+                                                    <div className="flex gap-2">
+                                                        {model.techStack.map(stack => (
+                                                            <span key={stack} className="px-2 py-0.5 text-[10px] font-mono bg-slate-800 border border-slate-700 text-slate-300 rounded">
+                                                                {stack}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <div className="text-slate-400 text-sm leading-relaxed whitespace-pre-line mb-6 flex-grow">
+                                                    {model.description}
+                                                </div>
+                                                <a href={model.repoLink} target="_blank" className="inline-flex items-center px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg transition-all w-fit gap-2 text-sm font-medium group">
+                                                    <Icon name="github" size={16} /> View Repository 
+                                                    <Icon name="arrow-right" size={14} className="group-hover:translate-x-1 transition-transform" />
+                                                </a>
+                                            </div>
+                                            <div className="lg:col-span-5 bg-black/60 p-6 flex items-center justify-center relative">
+                                                <div className="absolute top-3 right-3 text-[10px] text-slate-500 border border-slate-800 px-2 rounded bg-black/50">Architecture</div>
+                                                <SmartImage 
+                                                    src={model.structureImage} 
+                                                    alt="Model Architecture" 
+                                                    className="max-w-full max-h-[250px] object-contain rounded shadow-2xl" 
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        {/* 3. Visuals Section (Scrollable + MP4 Support) */}
+                        <section id="visuals">
+                            <div className="section-header">
+                                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                                    <Icon name="image" className="text-orange-500" size={24} /> 
+                                    Visualizations
+                                </h2>
+                                <span className="text-xs font-mono text-slate-500 bg-slate-800 px-2 py-1 rounded">
+                                    Gallery: {siteContent.visuals.length}
+                                </span>
+                            </div>
+
+                            <div className="custom-scroll overflow-y-auto max-h-[500px] pr-2">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {siteContent.visuals.map((viz) => (
+                                        <div key={viz.id} className="group relative aspect-video rounded-lg overflow-hidden border border-white/10 bg-slate-900 shadow-lg">
+                                            {/* 🟢 调用 SmartMedia 组件 */}
+                                            <SmartMedia 
+                                                src={viz.src} 
+                                                alt={viz.title}
+                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-90 group-hover:opacity-100" 
+                                            />
+                                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4 pointer-events-none">
+                                                <span className="font-medium text-white text-sm">{viz.title}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+
+                    </main>
+
+                    <footer className="py-8 border-t border-white/5 text-center text-slate-600 text-xs bg-[#020617]">
+                        <p>© 2025 HEP.AI Lab. All assets loaded locally.</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
